@@ -32,39 +32,39 @@ namespace UnityEventReferenceViewer
         public static List<EventReferenceInfo> FindAllUnityEventsReferences()
         {
             var behaviours = Resources.FindObjectsOfTypeAll<MonoBehaviour>();
-            var events = new Dictionary<MonoBehaviour, List<UnityEventBase>>();
+            var componentsAndEvents = new Dictionary<MonoBehaviour, List<UnityEventBase>>();
 
             foreach (var b in behaviours)
             {
                 var info = b.GetType().GetTypeInfo();
                 var evnts = info.DeclaredFields.Where(f => f.FieldType.IsSubclassOf(typeof(UnityEventBase))).ToList();
+
+                List<UnityEventBase> eventBases = new List<UnityEventBase>();
                 foreach (var e in evnts)
                 {
-                    var unityEvent = e.GetValue(b) as UnityEventBase;
+                    eventBases.Add(e.GetValue(b) as UnityEventBase);
+                }
 
-                    if (!events.ContainsKey(b))
-                    {
-                        events[b] = new List<UnityEventBase>();
-                    }
-
-                    events[b].Add(unityEvent);
+                if (eventBases.Count != 0)
+                {
+                    componentsAndEvents.Add(b, eventBases);
                 }
             }
 
             var infos = new List<EventReferenceInfo>();
 
-            foreach (var e in events)
+            foreach (var component in componentsAndEvents)
             {
-                foreach (var unityEvent in e.Value)
+                foreach (var e in component.Value)
                 {
-                    int count = unityEvent.GetPersistentEventCount();
+                    int count = e.GetPersistentEventCount();
                     var info = new EventReferenceInfo();
-                    info.Owner = e.Key;
+                    info.Owner = component.Key;
 
                     for (int i = 0; i < count; i++)
                     {
-                        var obj = unityEvent.GetPersistentTarget(i);
-                        var method = unityEvent.GetPersistentMethodName(i);
+                        var obj = e.GetPersistentTarget(i);
+                        var method = e.GetPersistentMethodName(i);
 
                         info.Listeners.Add(obj as MonoBehaviour);
                         info.MethodNames.Add(obj.GetType().Name.ToString() + "." + method);
